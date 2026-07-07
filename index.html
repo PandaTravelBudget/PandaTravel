@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panda Travel Budget</title>
+<meta name="description" content="Traqueur de budget de voyage multi-devises et multi-profils">
+<meta name="theme-color" content="#DE2910">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panda Travel">
+<meta name="application-name" content="Panda Travel">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./service-worker.js', {scope:'./'}).catch(function(){});
+}
+</script>
+<style>
+  :root{
+    --red-cn:        #DE2910;
+    --red-deep:      #8E1B12;
+    --red-soft:      #Fbe7e3;
+    --gold:          #FFD700;
+    --gold-deep:     #C8A24B;
+    --ink:           #2A1A12;
+    --ink-soft:      #6B5A50;
+    --paper:         #FFF8F0;
+    --paper-card:    #FFFFFF;
+    --line:          #EADDCF;
+    --shadow:        0 6px 24px rgba(142,27,18,.08);
+    --shadow-sm:     0 2px 8px rgba(42,26,18,.06);
+    --radius:        16px;
+    /* couleurs categorie par defaut */
+    --cat-1:#2E86AB; --cat-2:#6A4C93; --cat-3:#F18F01; --cat-4:#C73E9C;
+    --cat-5:#3B8C6E; --cat-6:#17BEBB; --cat-7:#DE2910; --cat-8:#8D99AE;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1200px 500px at 90% -10%, #Fbe7e3 0%, transparent 60%),
+      radial-gradient(900px 400px at -10% 110%, #FFF3D6 0%, transparent 55%),
+      var(--paper);
+    color:var(--ink); line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:980px; margin:0 auto; padding:24px 16px 60px; }
+
+  /* ---------- HEADER ---------- */
+  header.top{
+    display:flex; align-items:center; gap:14px; padding:4px 4px 18px;
+    flex-wrap:wrap;
+  }
+  .logo{
+    width:60px; height:60px; flex:0 0 auto;
+    filter: drop-shadow(0 6px 14px rgba(142,27,18,.30));
+    border-radius:14px;
+  }
+  .brand{ flex:1; min-width:160px; }
+  .brand h1{
+    font-family: Georgia,"Times New Roman",serif;
+    font-size: 26px; letter-spacing:.3px; color:var(--red-deep); line-height:1.1;
+  }
+  /* Selecteur de profil dans le header */
+  .profile-switcher{
+    display:flex; align-items:center; gap:8px;
+    background:var(--paper-card); border:1px solid var(--line);
+    border-radius:30px; padding:6px 6px 6px 14px; box-shadow:var(--shadow-sm);
+  }
+  .profile-switcher .lbl{ font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; font-weight:700; }
+  .profile-switcher select{
+    border:0; background:transparent; font-family:inherit; font-size:14px;
+    font-weight:700; color:var(--red-deep); cursor:pointer; padding:4px 6px; max-width:160px;
+  }
+  .profile-switcher select:focus{ outline:0; }
+
+  /* ---------- ONGLETS ---------- */
+  nav.tabs{
+    display:flex; gap:6px; background:var(--paper-card);
+    padding:6px; border-radius:14px; box-shadow:var(--shadow-sm);
+    border:1px solid var(--line); margin-bottom:22px; position:sticky; top:8px; z-index:50;
+  }
+  nav.tabs button{
+    flex:1; border:0; background:transparent; cursor:pointer;
+    padding:11px 8px; font-size:13.5px; font-weight:600;
+    color:var(--ink-soft); border-radius:10px; transition:.18s; font-family:inherit;
+    white-space:nowrap;
+  }
+  nav.tabs button:hover{ color:var(--red-deep); background:var(--red-soft); }
+  nav.tabs button.active{
+    background:linear-gradient(135deg,var(--red-cn),var(--red-deep));
+    color:#fff; box-shadow:0 4px 12px rgba(222,41,16,.35);
+  }
+
+  .page{ display:none; animation:fade .25s ease; }
+  .page.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  /* ---------- CARTES ---------- */
+  .card{
+    background:var(--paper-card); border:1px solid var(--line);
+    border-radius:var(--radius); box-shadow:var(--shadow); padding:20px;
+  }
+  .card h2{
+    font-size:14px; text-transform:uppercase; letter-spacing:.8px;
+    color:var(--ink-soft); margin-bottom:14px; font-weight:700;
+  }
+  .section-gap{ margin-bottom:18px; }
+
+  /* ---------- TOTAUX ---------- */
+  .totals{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+  .total-card{
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 20px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+    background:linear-gradient(135deg,#fff,var(--red-soft));
+  }
+  .total-card.alt{ background:linear-gradient(135deg,#fff,#FFF3D6); }
+  .total-card .lbl{ font-size:11.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-soft); font-weight:700; }
+  .total-card .val{ font-size:28px; font-weight:800; margin-top:4px; color:var(--red-deep); font-variant-numeric:tabular-nums; }
+  .total-card.alt .val{ color:var(--gold-deep); }
+  .total-card .cur{ font-size:13px; color:var(--ink-soft); font-weight:600; }
+  .total-card .flag{ position:absolute; right:-6px; bottom:-10px; font-size:54px; opacity:.10; }
+
+  .dash-grid{ display:grid; grid-template-columns: 280px 1fr; gap:18px; margin-bottom:18px; }
+  @media (max-width:720px){
+    .totals{ grid-template-columns:1fr; }
+    .dash-grid{ grid-template-columns:1fr; }
+    .brand h1{ font-size:22px; }
+    header.top{ gap:10px; }
+  }
+
+  /* ---------- CAMEMBERT ---------- */
+  .chart-box{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  .donut{
+    width:190px; height:190px; border-radius:50%; position:relative; margin-bottom:8px;
+    background:conic-gradient(#EADDCF 0 360deg); box-shadow: inset 0 0 0 1px rgba(0,0,0,.04);
+  }
+  .donut::after{
+    content:""; position:absolute; inset:38px; background:var(--paper-card);
+    border-radius:50%; box-shadow:var(--shadow-sm);
+  }
+  .donut .center{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; z-index:2; text-align:center; padding:0 10px;
+  }
+  .donut .center .small{ font-size:10.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; }
+  .donut .center .big{ font-size:18px; font-weight:800; color:var(--red-deep); }
+  .chart-empty{ color:var(--ink-soft); font-size:13px; text-align:center; padding:40px 10px; }
+
+  .legend{ display:flex; flex-direction:column; gap:6px; }
+  .legend-item{
+    display:flex; align-items:center; gap:10px; font-size:13.5px;
+    padding:6px 8px; border-radius:8px;
+  }
+  .legend-item:hover{ background:var(--paper); }
+  .legend-dot{ width:12px; height:12px; border-radius:4px; flex:0 0 auto; }
+  .legend-label{ flex:1; font-weight:500; }
+  .legend-val{ font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .legend-pct{ color:var(--ink-soft); font-size:12px; min-width:46px; text-align:right; }
+
+  /* ---------- LISTE ---------- */
+  .list-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:10px; flex-wrap:wrap;}
+  .list-head h2{ margin:0; }
+  .list-count{ font-size:12px; color:var(--ink-soft); background:var(--paper); padding:4px 10px; border-radius:20px; }
+  .txn-list{ display:flex; flex-direction:column; gap:10px; }
+  .txn{
+    display:grid; grid-template-columns: 44px 1fr auto auto;
+    gap:12px; align-items:center;
+    background:var(--paper-card); border:1px solid var(--line);
+    border-radius:12px; padding:12px 14px; box-shadow:var(--shadow-sm); transition:.15s;
+  }
+  .txn:hover{ border-color:var(--gold-deep); transform:translateY(-1px); }
+  .txn .ico{
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:22px; color:#fff;
+  }
+  .txn .meta .cat{ font-weight:700; font-size:14.5px; color:var(--ink); }
+  .txn .meta .sub{ font-size:12.5px; color:var(--ink-soft); margin-top:1px; }
+  .txn .meta .sub .note{ font-style:italic; }
+  .txn .amounts{ text-align:right; min-width:120px; }
+  .txn .amounts .orig{ font-weight:800; font-size:15px; color:var(--red-deep); font-variant-numeric:tabular-nums; }
+  .txn .amounts .conv{ font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .txn .actions{ display:flex; gap:6px; }
+  .txn .actions button{
+    border:0; cursor:pointer; width:32px; height:32px; border-radius:8px;
+    background:var(--paper); color:var(--ink-soft); font-size:14px;
+    display:flex; align-items:center; justify-content:center; transition:.15s;
+  }
+  .txn .actions button:hover{ background:var(--red-soft); color:var(--red-deep); }
+  .txn .actions button.del:hover{ background:#fde2e2; color:#b30c00; }
+  .empty{
+    text-align:center; padding:50px 20px; color:var(--ink-soft);
+    border:2px dashed var(--line); border-radius:var(--radius); background:var(--paper-card);
+  }
+  .empty .big{ font-size:42px; margin-bottom:8px; }
+
+  /* ---------- FORMULAIRES ---------- */
+  .form-card{ max-width:640px; margin:0 auto; }
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field.full{ grid-column:1 / -1; }
+  .field label{ font-size:13px; font-weight:600; color:var(--ink); }
+  .field label .req{ color:var(--red-cn); }
+  .field input, .field select, .field textarea{
+    border:1.5px solid var(--line); border-radius:10px; padding:11px 12px;
+    font-size:14px; font-family:inherit; background:var(--paper-card); color:var(--ink);
+    transition:.15s; width:100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    outline:0; border-color:var(--red-cn); box-shadow:0 0 0 3px rgba(222,41,16,.12);
+  }
+  .field textarea{ resize:vertical; min-height:70px; }
+  .currency-pick{ display:flex; gap:8px; }
+  .currency-pick label{
+    flex:1; cursor:pointer; border:1.5px solid var(--line); border-radius:10px;
+    padding:10px; text-align:center; font-weight:600; transition:.15s; background:var(--paper-card);
+    font-size:13px;
+  }
+  .currency-pick input{ display:none; }
+  .currency-pick label:has(input:checked){
+    background:linear-gradient(135deg,var(--red-cn),var(--red-deep));
+    border-color:var(--red-deep); color:#fff;
+  }
+  .form-actions{ display:flex; gap:10px; margin-top:18px; align-items:center; flex-wrap:wrap; }
+  .btn{
+    border:0; cursor:pointer; font-family:inherit; font-weight:700; font-size:14px;
+    padding:12px 22px; border-radius:10px; transition:.15s;
+  }
+  .btn-primary{ background:linear-gradient(135deg,var(--red-cn),var(--red-deep)); color:#fff; box-shadow:0 4px 12px rgba(222,41,16,.3); }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(222,41,16,.4); }
+  .btn-ghost{ background:var(--paper); color:var(--ink-soft); border:1px solid var(--line); }
+  .btn-ghost:hover{ background:#f3ede4; }
+  .btn-gold{ background:linear-gradient(135deg,var(--gold-deep),#a07a1f); color:#fff; }
+  .btn-gold:hover{ transform:translateY(-1px); }
+  .btn-danger{ background:linear-gradient(135deg,#b30c00,#7a0700); color:#fff; }
+  .btn-sm{ padding:7px 12px; font-size:12.5px; }
+  .form-hint{ font-size:12.5px; color:var(--ink-soft); margin-left:auto; }
+
+  .edit-banner{
+    display:none; align-items:center; gap:8px; background:#FFF3D6; border:1px solid var(--gold-deep);
+    color:#7a5a10; padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:16px;
+  }
+  .edit-banner.show{ display:flex; }
+
+  /* ---------- RÉGLAGES ---------- */
+  .settings-card{ max-width:680px; margin:0 auto; }
+  .setting-row{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:18px 0; border-bottom:1px solid var(--line);
+  }
+  .setting-row:last-child{ border-bottom:0; }
+  .setting-row .txt{ flex:1; }
+  .setting-row .txt h3{ font-size:15px; color:var(--ink); margin-bottom:3px; }
+  .setting-row .txt p{ font-size:13px; color:var(--ink-soft); }
+  .rate-badge, .badge{
+    display:inline-block; background:var(--red-soft); color:var(--red-deep);
+    padding:3px 10px; border-radius:20px; font-size:12.5px; font-weight:700;
+  }
+  .badge.gold{ background:#FFF3D6; color:var(--gold-deep); }
+  .badge.green{ background:#e3f4ec; color:#2a6952; }
+
+  /* Profils */
+  .profile-list{ display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .profile-item{
+    display:flex; align-items:center; gap:12px; padding:14px;
+    border:1px solid var(--line); border-radius:12px; background:var(--paper-card);
+  }
+  .profile-item.active{ border-color:var(--red-cn); box-shadow:0 0 0 3px rgba(222,41,16,.10); }
+  .profile-item .pinfo{ flex:1; }
+  .profile-item .pinfo .pname{ font-weight:700; font-size:15px; color:var(--ink); display:flex; align-items:center; gap:8px; }
+  .profile-item .pinfo .pmeta{ font-size:12.5px; color:var(--ink-soft); margin-top:2px; }
+  .profile-item .pact{ display:flex; gap:6px; }
+
+  /* Catégories */
+  .cat-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:14px; }
+  .cat-item{
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border:1px solid var(--line); border-radius:10px; background:var(--paper-card); position:relative;
+  }
+  .cat-item .cdot{ width:18px; height:18px; border-radius:6px; flex:0 0 auto; }
+  .cat-item .cname{ flex:1; font-size:13.5px; font-weight:600; }
+  .cat-item .cact{ display:flex; gap:4px; }
+  .cat-item .cact button{
+    border:0; background:transparent; cursor:pointer; padding:4px; border-radius:6px; font-size:13px;
+  }
+  .cat-item .cact button:hover{ background:var(--paper); }
+  .add-cat-btn{ margin-top:14px; }
+
+  /* sélecteur couleur */
+  .color-palette{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .color-palette label{ width:30px; height:30px; border-radius:8px; cursor:pointer; position:relative; border:2px solid transparent; }
+  .color-palette input{ display:none; }
+  .color-palette label:has(input:checked){ border-color:var(--ink); transform:scale(1.1); }
+
+  /* ---------- GROUPE ---------- */
+  .member-list{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .member-item{
+    display:flex; align-items:center; gap:12px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:12px; background:var(--paper-card);
+  }
+  .member-avatar{
+    width:38px; height:38px; border-radius:50%; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; font-size:15px;
+  }
+  .member-name{ flex:1; font-weight:600; font-size:14.5px; color:var(--ink); }
+  .member-actions{ display:flex; gap:6px; }
+  .member-actions button{
+    border:0; background:transparent; cursor:pointer; padding:6px; border-radius:6px; font-size:14px;
+  }
+  .member-actions button:hover{ background:var(--paper); }
+
+  .member-balances{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .balance-row{
+    display:flex; align-items:center; gap:12px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:12px; background:var(--paper-card);
+  }
+  .balance-row .bname{ flex:1; font-weight:600; }
+  .balance-row .bval{ font-weight:800; font-size:16px; font-variant-numeric:tabular-nums; }
+  .balance-row .bval.pos{ color:#2a6952; }
+  .balance-row .bval.neg{ color:#b30c00; }
+  .balance-row .bval.zero{ color:var(--ink-soft); }
+
+  .settle-list{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .settle-row{
+    display:flex; align-items:center; gap:10px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:12px;
+    background:linear-gradient(135deg,#fff,#FFF3D6); font-size:14px;
+  }
+  .settle-row .arrow{ color:var(--red-deep); font-weight:800; }
+  .settle-row .amt{ margin-left:auto; font-weight:800; color:var(--red-deep); font-variant-numeric:tabular-nums; }
+  .settle-empty{ text-align:center; color:#2a6952; font-weight:600; padding:24px; }
+  .settle-empty .ico{ font-size:36px; display:block; margin-bottom:6px; }
+
+  /* ---------- SPLIT MODALE ---------- */
+  .split-members{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .split-member{
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+    border:1.5px solid var(--line); border-radius:10px; cursor:pointer; background:var(--paper-card);
+    transition:.15s;
+  }
+  .split-member:hover{ border-color:var(--gold-deep); }
+  .split-member.selected{
+    background:linear-gradient(135deg,#fff,var(--red-soft)); border-color:var(--red-cn);
+  }
+  .split-member input{ display:none; }
+  .split-member .savatar{
+    width:30px; height:30px; border-radius:50%; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:12px;
+  }
+  .split-member .sname{ flex:1; font-weight:600; font-size:13.5px; }
+  .split-member .scheck{ font-size:18px; color:var(--ink-soft); }
+  .split-member.selected .scheck{ color:#2a6952; }
+
+  /* badge split sur une depense */
+  .split-badge{
+    display:inline-block; font-size:11px; font-weight:700;
+    background:#FFF3D6; color:var(--gold-deep); padding:2px 8px; border-radius:12px; margin-left:4px;
+  }
+  .paid-badge{
+    display:inline-block; font-size:11px; font-weight:700;
+    background:#e3f4ec; color:#2a6952; padding:2px 8px; border-radius:12px; margin-left:4px;
+  }
+
+  /* ---------- MODALE ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(42,26,18,.55); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; z-index:1000; padding:20px;
+  }
+  .modal-overlay.show{ display:flex; animation:fade .2s ease; }
+  .modal{
+    background:var(--paper-card); border-radius:18px; max-width:460px; width:100%;
+    padding:26px; box-shadow:0 20px 50px rgba(0,0,0,.3);
+  }
+  .modal .m-ico{ font-size:38px; margin-bottom:6px; }
+  .modal h3{ font-size:18px; color:var(--ink); margin-bottom:8px; }
+  .modal p{ font-size:13.5px; color:var(--ink-soft); margin-bottom:16px; }
+  .modal .m-field{ margin-bottom:12px; }
+  .modal .m-field label{ font-size:12.5px; font-weight:600; color:var(--ink); display:block; margin-bottom:4px; }
+  .modal .m-field input, .modal .m-field select{
+    width:100%; border:1.5px solid var(--line); border-radius:10px; padding:10px 12px;
+    font-size:14px; font-family:inherit;
+  }
+  .modal .m-field input:focus, .modal .m-field select:focus{ outline:0; border-color:var(--red-cn); box-shadow:0 0 0 3px rgba(222,41,16,.12); }
+  .modal-actions{ display:flex; gap:10px; margin-top:18px; }
+  .modal-actions .btn{ flex:1; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(100px);
+    background:var(--ink); color:#fff; padding:12px 22px; border-radius:30px;
+    font-size:14px; font-weight:600; box-shadow:0 8px 24px rgba(0,0,0,.25);
+    transition:transform .3s, opacity .3s; opacity:0; z-index:1100; max-width:90vw; text-align:center;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); opacity:1; }
+  .toast.ok{ background:linear-gradient(135deg,#3B8C6E,#2a6952); }
+  .toast.warn{ background:linear-gradient(135deg,var(--red-cn),var(--red-deep)); }
+  .shake{ animation:shake .35s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  .muted{ color:var(--ink-soft); font-size:12.5px; }
+  .row-inline{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HEADER ============ -->
+  <header class="top">
+    <img src="icon-192.png" alt="Panda" class="logo">
+    <div class="brand">
+      <h1>Panda Travel Budget</h1>
+    </div>
+    <div class="profile-switcher">
+      <span class="lbl">Profil</span>
+      <select id="profileSelector"></select>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="dashboard" class="active">📊 Tableau de bord</button>
+    <button data-tab="add">➕ Ajouter</button>
+    <button data-tab="group">👥 Groupe</button>
+    <button data-tab="settings">⚙️ Réglages</button>
+  </nav>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="page active" id="page-dashboard">
+    <div class="totals">
+      <div class="total-card" id="cardPrimary">
+        <span class="flag" id="flagPrimary">🗺️</span>
+        <div class="lbl" id="lblPrimary">Total</div>
+        <div class="val"><span id="totalPrimary">0,00</span> <span class="cur" id="curPrimary">CAD</span></div>
+      </div>
+      <div class="total-card alt" id="cardSecondary">
+        <span class="flag" id="flagSecondary">🗺️</span>
+        <div class="lbl" id="lblSecondary">Total</div>
+        <div class="val"><span id="totalSecondary">0,00</span> <span class="cur" id="curSecondary">CNY</span></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card chart-box">
+        <div class="donut" id="donut">
+          <div class="center">
+            <div class="small" id="donutLbl">Total</div>
+            <div class="big" id="donutCenter">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Répartition par catégorie</h2>
+        <div class="legend" id="legend">
+          <div class="chart-empty">Aucune dépense à afficher.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="list-head">
+        <h2>Transactions</h2>
+        <span class="list-count" id="txnCount">0 dépense</span>
+      </div>
+      <div class="txn-list" id="txnList"></div>
+    </div>
+  </section>
+
+  <!-- ============ AJOUTER ============ -->
+  <section class="page" id="page-add">
+    <div class="card form-card">
+      <h2 id="formTitle">➕ Ajouter une dépense</h2>
+      <div class="edit-banner" id="editBanner">
+        ✏️ Modification d'une dépense existante.
+        <a href="#" id="cancelEditLink" style="margin-left:auto;color:#7a5a10;">Annuler</a>
+      </div>
+      <form id="expenseForm" autocomplete="off">
+        <input type="hidden" id="editId" value="">
+        <div class="form-grid">
+          <div class="field full">
+            <label>Devise de la dépense <span class="req">*</span></label>
+            <select id="currency" name="currency" required></select>
+          </div>
+          <div class="field">
+            <label for="amount">Montant <span class="req">*</span></label>
+            <input type="number" id="amount" name="amount" min="0" step="0.01" placeholder="0,00" required>
+          </div>
+          <div class="field">
+            <label for="category">Catégorie <span class="req">*</span></label>
+            <select id="category" name="category" required></select>
+          </div>
+          <div class="field">
+            <label for="date">Date <span class="req">*</span></label>
+            <input type="date" id="date" name="date" required>
+          </div>
+          <div class="field">
+            <label for="note">Note</label>
+            <input type="text" id="note" name="note" placeholder="Ex : taxi aéroport...">
+          </div>
+          <div class="field full">
+            <label for="details">Détails (optionnel)</label>
+            <textarea id="details" name="details" placeholder="Plus de contexte..."></textarea>
+          </div>
+          <div class="field full" id="groupFields" style="display:none;">
+            <label>Payé par</label>
+            <select id="paidBy" name="paidBy">
+              <option value="">— Personne (dépense perso) —</option>
+            </select>
+          </div>
+          <div class="field full" id="splitField" style="display:none;">
+            <label>Partagé avec <span class="muted" style="font-weight:400;">(cochez les personnes qui participent — vide = tout le groupe)</span></label>
+            <div class="split-members" id="splitMembers"></div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submitBtn">Enregistrer</button>
+          <button type="button" class="btn btn-ghost" id="resetFormBtn">Vider</button>
+          <span class="form-hint" id="rateHint">—</span>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ GROUPE ============ -->
+  <section class="page" id="page-group">
+    <div class="card settings-card section-gap">
+      <h2>👥 Voyageurs</h2>
+      <p class="muted">Ajoutez jusqu'à 6 personnes pour partager les dépenses et calculer qui doit quoi.</p>
+      <div class="member-list" id="memberList"></div>
+      <button class="btn btn-ghost btn-sm" id="addMemberBtn" style="margin-top:14px;">➕ Ajouter un voyageur</button>
+    </div>
+
+    <div class="card settings-card section-gap" id="groupBalancesCard" style="display:none;">
+      <h2>💰 Soldes</h2>
+      <p class="muted">Solde net de chacun dans la devise principale (<span id="groupCurLabel">—</span>). Positif = on lui doit de l'argent. Négatif = il doit.</p>
+      <div class="member-balances" id="memberBalances"></div>
+    </div>
+
+    <div class="card settings-card section-gap" id="groupSettleCard" style="display:none;">
+      <h2>🔄 Remboursements suggérés</h2>
+      <p class="muted">Nombre minimum de transactions pour équilibrer tout le monde.</p>
+      <div class="settle-list" id="settleList"></div>
+    </div>
+
+    <div class="card settings-card section-gap" id="groupEmptyCard">
+      <div class="empty">
+        <div class="big">👥</div>
+        <div style="font-weight:600;color:var(--ink);margin-bottom:4px;">Aucun voyageur</div>
+        <div style="font-size:13px;">Ajoutez au moins 2 voyageurs pour activer le partage des dépenses.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RÉGLAGES ============ -->
+  <section class="page" id="page-settings">
+    <div class="card settings-card section-gap">
+      <h2>💱 Taux de change</h2>
+      <div class="setting-row">
+        <div class="txt">
+          <h3>Taux en temps réel</h3>
+          <p id="rateStatus">Source : open.er-api.com (gratuit, sans clé).</p>
+        </div>
+        <button class="btn btn-gold btn-sm" id="refreshRatesBtn">🔄 Mettre à jour</button>
+      </div>
+    </div>
+
+    <div class="card settings-card section-gap">
+      <h2>👤 Profils de voyage</h2>
+      <p class="muted">Créez plusieurs profils pour suivre plusieurs voyages indépendamment.</p>
+      <div class="profile-list" id="profileList"></div>
+      <button class="btn btn-ghost btn-sm add-cat-btn" id="addProfileBtn">➕ Nouveau profil</button>
+    </div>
+
+    <div class="card settings-card section-gap">
+      <h2>🏷️ Catégories</h2>
+      <p class="muted">Personnalisez vos catégories de dépenses. Partagées entre tous les profils.</p>
+      <div class="cat-grid" id="catGrid"></div>
+      <button class="btn btn-ghost btn-sm add-cat-btn" id="addCatBtn">➕ Nouvelle catégorie</button>
+    </div>
+
+    <div class="card settings-card section-gap">
+      <h2>📊 Export des données</h2>
+      <div class="setting-row">
+        <div class="txt">
+          <h3>Exporter le profil actif</h3>
+          <p>Téléchargez les dépenses du profil <b id="exportProfileName">—</b>.</p>
+        </div>
+        <div class="row-inline">
+          <button class="btn btn-ghost btn-sm" id="exportCsvBtn">📄 CSV</button>
+          <button class="btn btn-gold btn-sm" id="exportXlsxBtn">📗 Excel (.xlsx)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card settings-card">
+      <h2>⚠️ Zone dangereuse</h2>
+      <div class="setting-row">
+        <div class="txt">
+          <h3 style="color:#b30c00;">Tout réinitialiser</h3>
+          <p>Efface <b>tous les profils, catégories et dépenses</b>. Action irréversible.</p>
+        </div>
+        <button class="btn btn-danger" id="resetBtn">🗑️ Réinitialiser</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ MODALE GÉNÉRIQUE ============ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <div class="m-ico" id="modalIcon">⚠️</div>
+    <h3 id="modalTitle">—</h3>
+    <p id="modalText">—</p>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modalCancel">Annuler</button>
+      <button class="btn btn-danger" id="modalConfirm">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ SheetJS (export Excel) ============ -->
+<script src="xlsx.full.min.js"></script>
+
+<script>
+/* =========================================================
+   PANDA TRAVEL BUDGET v2
+   ========================================================= */
+
+/* ---------- CONSTANTES ---------- */
+const STORAGE_KEY = 'pandaTravelBudget.v2';
+const RATES_CACHE_KEY = 'pandaTravelBudget.rates.v2';
+const CACHE_24H = 24 * 60 * 60 * 1000;
+
+/* Taux de secours (USD = 1) si hors-ligne au premier lancement */
+const FALLBACK_RATES = {
+  USD:1, EUR:0.92, CAD:1.36, CNY:7.18, JPY:148, GBP:0.79, AUD:1.52,
+  CHF:0.88, HKD:7.82, SGD:1.34, KRW:1310, INR:83, BRL:4.95, MXN:17.1,
+  RUB:92, ZAR:18.5, SEK:10.4, NOK:10.6, DKK:6.86, PLN:4.0, TRY:32,
+  AED:3.67, THB:35.5, IDR:15800, MYR:4.7, PHP:56, VND:24800, TWD:31.4,
+  NZD:1.64, ILS:3.7
+};
+
+/* Liste complète des devises proposées */
+const CURRENCY_LIST = [
+  {code:'USD', name:'Dollar américain',     flag:'🇺🇸'},
+  {code:'EUR', name:'Euro',                 flag:'🇪🇺'},
+  {code:'CAD', name:'Dollar canadien',      flag:'🇨🇦'},
+  {code:'CNY', name:'Yuan chinois',         flag:'🇨🇳'},
+  {code:'JPY', name:'Yen japonais',         flag:'🇯🇵'},
+  {code:'GBP', name:'Livre sterling',       flag:'🇬🇧'},
+  {code:'AUD', name:'Dollar australien',    flag:'🇦🇺'},
+  {code:'CHF', name:'Franc suisse',         flag:'🇨🇭'},
+  {code:'HKD', name:'Dollar de Hong Kong',  flag:'🇭🇰'},
+  {code:'SGD', name:'Dollar de Singapour',  flag:'🇸🇬'},
+  {code:'KRW', name:'Won sud-coréen',       flag:'🇰🇷'},
+  {code:'INR', name:'Roupie indienne',      flag:'🇮🇳'},
+  {code:'BRL', name:'Real brésilien',       flag:'🇧🇷'},
+  {code:'MXN', name:'Peso mexicain',        flag:'🇲🇽'},
+  {code:'RUB', name:'Rouble russe',         flag:'🇷🇺'},
+  {code:'ZAR', name:'Rand sud-africain',    flag:'🇿🇦'},
+  {code:'SEK', name:'Couronne suédoise',    flag:'🇸🇪'},
+  {code:'NOK', name:'Couronne norvégienne', flag:'🇳🇴'},
+  {code:'DKK', name:'Couronne danoise',     flag:'🇩🇰'},
+  {code:'PLN', name:'Zloty polonais',       flag:'🇵🇱'},
+  {code:'TRY', name:'Lire turque',          flag:'🇹🇷'},
+  {code:'AED', name:'Dirham EAU',           flag:'🇦🇪'},
+  {code:'THB', name:'Baht thaïlandais',     flag:'🇹🇭'},
+  {code:'IDR', name:'Roupie indonésienne',  flag:'🇮🇩'},
+  {code:'MYR', name:'Ringgit malais',       flag:'🇲🇾'},
+  {code:'PHP', name:'Peso philippin',       flag:'🇵🇭'},
+  {code:'VND', name:'Dong vietnamien',      flag:'🇻🇳'},
+  {code:'TWD', name:'Dollar taïwanais',     flag:'🇹🇼'},
+  {code:'NZD', name:'Dollar néo-zélandais', flag:'🇳🇿'},
+  {code:'ILS', name:'Shekel israélien',     flag:'🇮🇱'}
+];
+const CURRENCY_MAP = Object.fromEntries(CURRENCY_LIST.map(c => [c.code, c]));
+
+/* Catégories par défaut (couleurs en dur — pas de var() pour conic-gradient) */
+const DEFAULT_CATEGORIES = [
+  {id:'cat-transport',  name:'Transport',   icon:'🚆', color:'#2E86AB', isDefault:true},
+  {id:'cat-hotel',      name:'Hotel',       icon:'🏨', color:'#6A4C93', isDefault:true},
+  {id:'cat-restaurant', name:'Restaurant',  icon:'🍽️', color:'#F18F01', isDefault:true},
+  {id:'cat-spectacle',  name:'Spectacle',   icon:'🎭', color:'#C73E9C', isDefault:true},
+  {id:'cat-shopping',   name:'Shopping',    icon:'🛍️', color:'#3B8C6E', isDefault:true},
+  {id:'cat-loisirs',    name:'Loisirs',     icon:'🎡', color:'#17BEBB', isDefault:true},
+  {id:'cat-streetfood', name:'Street Food', icon:'🍜', color:'#DE2910', isDefault:true},
+  {id:'cat-autre',      name:'Autre',       icon:'📦', color:'#8D99AE', isDefault:true}
+];
+
+/* Palette pour nouvelles catégories */
+const COLOR_PALETTE = [
+  '#DE2910','#2E86AB','#6A4C93','#F18F01','#C73E9C','#3B8C6E',
+  '#17BEBB','#FFD700','#E63946','#457B9D','#8D99AE','#2A9D8F'
+];
+
+/* ---------- ÉTAT GLOBAL ---------- */
+let state = loadState();
+let rates = loadRates();   // {rates:{...}, updated:timestamp, base:'USD'}
+let activeProfileId = state.activeProfileId || (state.profiles[0] && state.profiles[0].id);
+
+/* =========================================================
+   PERSISTANCE + MIGRATION
+   ========================================================= */
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      // Migration : s'assurer que tous les profils ont un tableau members
+      if(s.profiles){
+        s.profiles.forEach(p=>{ if(!Array.isArray(p.members)) p.members = []; });
+      }
+      return s;
+    }
+  }catch(e){}
+  // État initial avec un profil par défaut + migration v1
+  const v1Expenses = migrateV1();
+  const defaultProfile = {
+    id:'prof-'+Date.now(),
+    name: v1Expenses.length ? 'Mon voyage' : 'Mon voyage',
+    currencyPrimary:'CAD',
+    currencySecondary:'CNY',
+    expenses: v1Expenses,
+    members:[],               // voyageurs (jusqu'à 6) : [{id, name}]
+    createdAt:Date.now()
+  };
+  return {
+    version:2,
+    activeProfileId: defaultProfile.id,
+    profiles:[defaultProfile],
+    categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES))
+  };
+}
+function migrateV1(){
+  try{
+    const raw = localStorage.getItem('pandaBudget.expenses.v1');
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    // Adapter les anciennes catégories vers les nouveaux IDs
+    const map = {Transport:'cat-transport',Hotel:'cat-hotel',Restaurant:'cat-restaurant',
+      Spectacle:'cat-spectacle',Shopping:'cat-shopping',Loisirs:'cat-loisirs',
+      StreetFood:'cat-streetfood',Autre:'cat-autre'};
+    return arr.map(e=>({
+      id:e.id||('e'+Date.now()+Math.random().toString(36).slice(2,6)),
+      currency:e.currency||'CAD',
+      amount:+e.amount||0,
+      category: map[e.category]||'cat-autre',
+      date:e.date||todayStr(),
+      note:e.note||'',
+      details:e.details||'',
+      createdAt:e.createdAt||Date.now()
+    }));
+  }catch(e){ return []; }
+}
+function saveState(){
+  state.activeProfileId = activeProfileId;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function loadRates(){
+  try{
+    const raw = localStorage.getItem(RATES_CACHE_KEY);
+    if(raw){
+      const obj = JSON.parse(raw);
+      if(obj && obj.rates) return obj;
+    }
+  }catch(e){}
+  return {rates:FALLBACK_RATES, updated:0, base:'USD'};
+}
+function saveRates(){
+  localStorage.setItem(RATES_CACHE_KEY, JSON.stringify(rates));
+}
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function fmt(n){ return new Intl.NumberFormat('fr-CA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0); }
+function fmtDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  return new Date(+y,+m-1,+d).toLocaleDateString('fr-CA',{day:'2-digit',month:'short',year:'numeric'});
+}
+function escapeHtml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function getActiveProfile(){
+  const p = state.profiles.find(p=>p.id===activeProfileId) || state.profiles[0];
+  if(p && !Array.isArray(p.members)) p.members = [];
+  return p;
+}
+function getCatById(id){ return state.categories.find(c=>c.id===id) || state.categories.find(c=>c.id==='cat-autre'); }
+function timeAgo(ts){
+  if(!ts) return 'jamais';
+  const diff = Date.now() - ts;
+  const h = Math.floor(diff/3600000);
+  if(h < 1) return 'il y a '+Math.max(1,Math.floor(diff/60000))+' min';
+  if(h < 24) return 'il y a '+h+' h';
+  return 'il y a '+Math.floor(h/24)+' j';
+}
+
+/* =========================================================
+   CONVERSION DE DEVISES
+   =========================================================*/
+// Convertit un montant depuis une devise vers une autre via USD
+function convert(amount, from, to){
+  if(from === to) return +amount;
+  const r = rates.rates;
+  if(!r[from] || !r[to]) return +amount; // fallback brut
+  // amount in 'from' -> USD -> 'to'
+  const usd = amount / r[from];
+  return usd * r[to];
+}
+function rateBetween(from, to){
+  if(from === to) return 1;
+  const r = rates.rates;
+  if(!r[from] || !r[to]) return null;
+  return r[to] / r[from];
+}
+
+/* =========================================================
+   DERNIERS CHOIX (UX : conserver devise/catégorie)
+   =========================================================*/
+const LAST_CHOICES_KEY = 'pandaTravelBudget.lastChoices.v2';
+const lastChoices = (()=>{
+  try{
+    const raw = localStorage.getItem(LAST_CHOICES_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { currency:'CAD', category:'cat-transport' };
+})();
+lastChoices.save = function(){ localStorage.setItem(LAST_CHOICES_KEY, JSON.stringify({currency:this.currency, category:this.category})); };
+
+async function refreshRates(force){
+  if(!force && rates.updated && (Date.now() - rates.updated < CACHE_24H)){
+    return false; // cache encore valide
+  }
+  // API primaire : fawazahmed0 CDN (gratuit, fiable, no-CORS, jsDelivr)
+  try{
+    const dateStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json`);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    if(data && data.usd){
+      // L'API renvoie les devises en minuscules, on normalise en majuscules
+      const normalized = {};
+      for(const [k,v] of Object.entries(data.usd)){
+        normalized[k.toUpperCase()] = v;
+      }
+      normalized['USD'] = 1; // USD = 1 par définition
+      rates = {rates:normalized, updated:Date.now(), base:'USD'};
+      saveRates();
+      return true;
+    }
+    throw new Error('Format inattendu');
+  }catch(e){
+    // Fallback secondaire : frankfurter.app (gratuit, open-source)
+    try{
+      const res2 = await fetch('https://api.frankfurter.app/latest?from=USD');
+      if(!res2.ok) throw new Error('HTTP '+res2.status);
+      const data2 = await res2.json();
+      if(data2 && data2.rates){
+        rates = {rates:data2.rates, updated:Date.now(), base:'USD'};
+        saveRates();
+        return true;
+      }
+    }catch(e2){}
+    return false;
+  }
+}
+
+/* =========================================================
+   RENDU — DEVISES / SELECTS
+   ========================================================= */
+function buildCurrencyOptions(selected, codes){
+  // Si codes est fourni, ne proposer que ces devises ; sinon toute la liste
+  const list = codes ? codes.map(c => CURRENCY_MAP[c]).filter(Boolean) : CURRENCY_LIST;
+  return list.map(c =>
+    `<option value="${c.code}" ${c.code===selected?'selected':''}>${c.flag} ${c.code} — ${c.name}</option>`
+  ).join('');
+}
+function populateCurrencySelects(){
+  const p = getActiveProfile();
+  const profileCurrencies = [p.currencyPrimary, p.currencySecondary];
+  // En mode édition, le select sera rempli par startEdit ; sinon utiliser lastChoices
+  const editId = document.getElementById('editId').value;
+  const sel = document.getElementById('currency');
+  const defaultCur = editId ? null : lastChoices.currency;
+  // Si lastChoices n'est pas dans les devises du profil, forcer la devise principale
+  const effectiveDefault = profileCurrencies.includes(defaultCur) ? defaultCur : p.currencyPrimary;
+  sel.innerHTML = buildCurrencyOptions(effectiveDefault, profileCurrencies);
+  if(!editId) sel.value = effectiveDefault;
+  updateRateHint();
+}
+function updateRateHint(){
+  const p = getActiveProfile();
+  const cur = document.getElementById('currency').value;
+  const rb = rateBetween(cur, p.currencyPrimary);
+  const hint = document.getElementById('rateHint');
+  if(rb && cur !== p.currencyPrimary){
+    hint.innerHTML = `1 ${cur} = ${fmt(rb)} ${p.currencyPrimary}`;
+  }else{
+    hint.innerHTML = `Devise = ${cur}`;
+  }
+}
+
+/* ---------- Champs groupe (Payé par / Partagé avec) ---------- */
+function populateGroupFields(selectedPaidBy, selectedSplitWith){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const groupFields = document.getElementById('groupFields');
+  const splitField = document.getElementById('splitField');
+  if(members.length === 0){
+    groupFields.style.display = 'none';
+    splitField.style.display = 'none';
+    return;
+  }
+  groupFields.style.display = 'flex';
+  splitField.style.display = 'flex';
+
+  // Payé par
+  const paidSel = document.getElementById('paidBy');
+  paidSel.innerHTML = '<option value="">— Personne (dépense perso) —</option>' +
+    members.map(m=>`<option value="${m.id}" ${selectedPaidBy===m.id?'selected':''}>${escapeHtml(m.name)}</option>`).join('');
+
+  // Partagé avec
+  const splitBox = document.getElementById('splitMembers');
+  splitBox.innerHTML = members.map((m,i)=>{
+    const checked = selectedSplitWith && selectedSplitWith.includes(m.id);
+    return `
+      <label class="split-member ${checked?'selected':''}">
+        <input type="checkbox" value="${m.id}" ${checked?'checked':''}>
+        <span class="savatar" style="background:${avatarColor(i)}">${escapeHtml(initials(m.name))}</span>
+        <span class="sname">${escapeHtml(m.name)}</span>
+        <span class="scheck">${checked?'✓':'○'}</span>
+      </label>`;
+  }).join('');
+  // Toggle visuel au changement
+  splitBox.querySelectorAll('.split-member').forEach(label=>{
+    const input = label.querySelector('input');
+    label.addEventListener('click',(e)=>{
+      // éviter double-clic sur l'input lui-même
+      if(e.target !== input){
+        input.checked = !input.checked;
+        label.classList.toggle('selected', input.checked);
+        label.querySelector('.scheck').textContent = input.checked ? '✓' : '○';
+      }else{
+        // laisser le checkbox changer puis maj visuel
+        setTimeout(()=>{
+          label.classList.toggle('selected', input.checked);
+          label.querySelector('.scheck').textContent = input.checked ? '✓' : '○';
+        },0);
+      }
+    });
+  });
+}
+function readSplitWith(){
+  return Array.from(document.querySelectorAll('#splitMembers input:checked')).map(i=>i.value);
+}
+
+/* =========================================================
+   RENDU — CATÉGORIES DANS FORMULAIRE
+   ========================================================= */
+function buildCategoryOptions(selected){
+  return state.categories.map(c =>
+    `<option value="${c.id}" ${c.id===selected?'selected':''}>${c.icon} ${escapeHtml(c.name)}</option>`
+  ).join('');
+}
+function populateCategorySelect(selected){
+  const sel = document.getElementById('category');
+  sel.innerHTML = buildCategoryOptions(selected || state.categories[0].id);
+}
+
+/* =========================================================
+   RENDU — PROFILS
+   ========================================================= */
+function renderProfileSelector(){
+  const sel = document.getElementById('profileSelector');
+  sel.innerHTML = state.profiles.map(p =>
+    `<option value="${p.id}" ${p.id===activeProfileId?'selected':''}>${escapeHtml(p.name)}</option>`
+  ).join('');
+}
+function renderProfileList(){
+  const box = document.getElementById('profileList');
+  if(state.profiles.length === 0){
+    box.innerHTML = '<p class="muted">Aucun profil.</p>';
+    return;
+  }
+  box.innerHTML = state.profiles.map(p=>{
+    const cnt = p.expenses.length;
+    const curInfo1 = CURRENCY_MAP[p.currencyPrimary] || {flag:'',code:p.currencyPrimary};
+    const curInfo2 = CURRENCY_MAP[p.currencySecondary] || {flag:'',code:p.currencySecondary};
+    return `
+      <div class="profile-item ${p.id===activeProfileId?'active':''}">
+        <div class="pinfo">
+          <div class="pname">
+            ${p.id===activeProfileId?'<span class="badge">Actif</span>':''}
+            ${escapeHtml(p.name)}
+          </div>
+          <div class="pmeta">${cnt} dépense(s) · ${curInfo1.flag} ${p.currencyPrimary} ↔ ${curInfo2.flag} ${p.currencySecondary}</div>
+        </div>
+        <div class="pact">
+          ${p.id!==activeProfileId?`<button class="btn btn-ghost btn-sm" data-act="activate" data-id="${p.id}">Activer</button>`:''}
+          <button class="btn btn-ghost btn-sm" data-act="edit" data-id="${p.id}">✏️</button>
+          <button class="btn btn-ghost btn-sm" data-act="del" data-id="${p.id}">🗑️</button>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('exportProfileName').textContent = getActiveProfile().name;
+}
+
+/* =========================================================
+   RENDU — CATÉGORIES (Réglages)
+   ========================================================= */
+function renderCatGrid(){
+  const box = document.getElementById('catGrid');
+  box.innerHTML = state.categories.map(c=>`
+    <div class="cat-item" data-id="${c.id}">
+      <span class="cdot" style="background:${c.color}"></span>
+      <span class="cname">${c.icon} ${escapeHtml(c.name)}</span>
+      <div class="cact">
+        <button data-act="edit" data-id="${c.id}" title="Modifier">✏️</button>
+        <button data-act="del" data-id="${c.id}" title="Supprimer">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+/* =========================================================
+   RENDU — TOTAUX + CAMEMBERT + LISTE
+   ========================================================= */
+function renderAll(){
+  renderProfileSelector();
+  populateCurrencySelects();
+  populateCategorySelect();
+  populateGroupFields();
+  renderTotals();
+  renderChart();
+  renderLegend();
+  renderList();
+  renderProfileList();
+  renderCatGrid();
+  renderMemberList();
+  updateRateStatus();
+}
+function renderTotals(){
+  const p = getActiveProfile();
+  const cur1 = CURRENCY_MAP[p.currencyPrimary] || {flag:'🗺️'};
+  const cur2 = CURRENCY_MAP[p.currencySecondary] || {flag:'🗺️'};
+  document.getElementById('flagPrimary').textContent = cur1.flag;
+  document.getElementById('flagSecondary').textContent = cur2.flag;
+  document.getElementById('lblPrimary').textContent = 'Total ('+p.currencyPrimary+')';
+  document.getElementById('lblSecondary').textContent = 'Total ('+p.currencySecondary+')';
+  document.getElementById('curPrimary').textContent = p.currencyPrimary;
+  document.getElementById('curSecondary').textContent = p.currencySecondary;
+  document.getElementById('donutLbl').textContent = 'Total '+p.currencyPrimary;
+
+  let t1=0, t2=0;
+  p.expenses.forEach(e=>{
+    // Utiliser les conversions gelées si disponibles
+    t1 += e.convertedPrimary != null ? e.convertedPrimary : convert(e.amount, e.currency, p.currencyPrimary);
+    t2 += e.convertedSecondary != null ? e.convertedSecondary : convert(e.amount, e.currency, p.currencySecondary);
+  });
+  document.getElementById('totalPrimary').textContent = fmt(t1);
+  document.getElementById('totalSecondary').textContent = fmt(t2);
+  document.getElementById('donutCenter').textContent = fmt(t1)+' '+p.currencyPrimary;
+}
+
+function totalsByCategory(){
+  const p = getActiveProfile();
+  const map = {};
+  p.expenses.forEach(e=>{
+    const v = e.convertedPrimary != null ? e.convertedPrimary : convert(e.amount, e.currency, p.currencyPrimary);
+    map[e.category] = (map[e.category]||0) + v;
+  });
+  return map;
+}
+
+function renderChart(){
+  const donut = document.getElementById('donut');
+  const byCat = totalsByCategory();
+  const total = Object.values(byCat).reduce((s,v)=>s+v,0);
+  if(total === 0){
+    donut.style.background = 'conic-gradient(#EADDCF 0 360deg)';
+    return;
+  }
+  let acc = 0;
+  const stops = [];
+  Object.entries(byCat).forEach(([id,val])=>{
+    const cat = getCatById(id);
+    const color = cat ? cat.color : '#8D99AE';
+    const pct = (val/total)*100;
+    stops.push(`${color} ${acc}% ${acc+pct}%`);
+    acc += pct;
+  });
+  donut.style.background = `conic-gradient(${stops.join(',')})`;
+}
+
+function renderLegend(){
+  const box = document.getElementById('legend');
+  const byCat = totalsByCategory();
+  const total = Object.values(byCat).reduce((s,v)=>s+v,0);
+  if(total === 0){
+    box.innerHTML = '<div class="chart-empty">Aucune dépense à afficher.<br>Ajoutez votre première dépense.</div>';
+    return;
+  }
+  const sorted = state.categories
+    .filter(c => byCat[c.id])
+    .sort((a,b)=> (byCat[b.id]||0) - (byCat[a.id]||0));
+  box.innerHTML = sorted.map(c=>{
+    const val = byCat[c.id]||0;
+    const pct = (val/total)*100;
+    return `
+      <div class="legend-item">
+        <span class="legend-dot" style="background:${c.color}"></span>
+        <span class="legend-label">${c.icon} ${escapeHtml(c.name)}</span>
+        <span class="legend-val">${fmt(val)}</span>
+        <span class="legend-pct">${pct.toFixed(1)}%</span>
+      </div>`;
+  }).join('');
+}
+
+function renderList(){
+  const list = document.getElementById('txnList');
+  const p = getActiveProfile();
+  document.getElementById('txnCount').textContent = p.expenses.length + (p.expenses.length>1?' dépenses':' dépense');
+  if(p.expenses.length === 0){
+    list.innerHTML = `
+      <div class="empty">
+        <div class="big">🐼</div>
+        <div style="font-weight:600;color:var(--ink);margin-bottom:4px;">Aucune transaction</div>
+        <div style="font-size:13px;">Cliquez sur « Ajouter » pour commencer.</div>
+      </div>`;
+    return;
+  }
+  const sorted = [...p.expenses].sort((a,b)=>{
+    if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt||0) - (a.createdAt||0);
+  });
+  list.innerHTML = sorted.map(e=>{
+    const cat = getCatById(e.category);
+    // Utiliser les conversions gelées si disponibles, sinon calculer en temps réel
+    const v1 = e.convertedPrimary != null ? e.convertedPrimary : convert(e.amount, e.currency, p.currencyPrimary);
+    const v2 = e.convertedSecondary != null ? e.convertedSecondary : convert(e.amount, e.currency, p.currencySecondary);
+    const curInfo = CURRENCY_MAP[e.currency] || {flag:''};
+    const orig = `${fmt(e.amount)} ${e.currency}`;
+    const conv = `${fmt(v1)} ${p.currencyPrimary} / ${fmt(v2)} ${p.currencySecondary}`;
+    const rateInfo = e.rateAtTime != null ? ` (taux : ${fmt(e.rateAtTime)})` : '';
+    const noteLine = (e.note || e.details)
+      ? `<div class="sub"><span class="note">${escapeHtml(e.note||'')}${e.details?' — '+escapeHtml(e.details):''}</span></div>`
+      : `<div class="sub">${fmtDate(e.date)}</div>`;
+    // Badges groupe (payé par / partagé avec)
+    let groupBadges = '';
+    if(e.paidBy){
+      const payer = getMember(e.paidBy);
+      if(payer) groupBadges += `<span class="paid-badge">💳 ${escapeHtml(payer.name)}</span>`;
+    }
+    if(e.splitWith && e.splitWith.length > 0){
+      groupBadges += `<span class="split-badge">👥 ×${e.splitWith.length}</span>`;
+    }
+    return `
+      <div class="txn" data-id="${e.id}">
+        <div class="ico" style="background:${cat.color}">${cat.icon}</div>
+        <div class="meta">
+          <div class="cat">${cat.icon} ${escapeHtml(cat.name)} <span style="color:var(--ink-soft);font-weight:500;font-size:12px;">· ${fmtDate(e.date)}</span>${groupBadges}</div>
+          ${noteLine}
+        </div>
+        <div class="amounts">
+          <div class="orig">${curInfo.flag} ${orig}</div>
+          <div class="conv">≈ ${conv}${rateInfo}</div>
+        </div>
+        <div class="actions">
+          <button class="edit" title="Modifier" data-act="edit">✏️</button>
+          <button class="dup" title="Dupliquer" data-act="dup">📋</button>
+          <button class="del" title="Supprimer" data-act="del">🗑️</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function updateRateStatus(){
+  const el = document.getElementById('rateStatus');
+  if(rates.updated){
+    el.innerHTML = `Dernière mise à jour : <b>${timeAgo(rates.updated)}</b>. Source : currency-api (CDN jsDelivr).`;
+  }else{
+    el.innerHTML = `Taux de secours (hors-ligne). Cliquez sur « Mettre à jour » pour récupérer les taux réels.`;
+  }
+}
+
+/* =========================================================
+   ONGLETS
+   ========================================================= */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='add') document.getElementById('date').value = todayStr();
+    if(btn.dataset.tab==='settings') { renderProfileList(); renderCatGrid(); updateRateStatus(); }
+    if(btn.dataset.tab==='group') { renderMemberList(); }
+  });
+});
+function goToTab(name){
+  document.querySelector(`nav.tabs button[data-tab="${name}"]`).click();
+}
+
+/* =========================================================
+   SÉLECTEUR DE PROFIL (header)
+   ========================================================= */
+document.getElementById('profileSelector').addEventListener('change',(e)=>{
+  activeProfileId = e.target.value;
+  saveState();
+  renderAll();
+});
+
+/* =========================================================
+   FORMULAIRE DÉPENSE
+   ========================================================= */
+const form = document.getElementById('expenseForm');
+document.getElementById('date').value = todayStr();
+
+document.getElementById('currency').addEventListener('change', updateRateHint);
+
+form.addEventListener('submit',(ev)=>{
+  ev.preventDefault();
+  const p = getActiveProfile();
+  const editId = document.getElementById('editId').value;
+  const currency = form.currency.value;
+  const amount = parseFloat(form.amount.value);
+  // Calculer les conversions AU MOMENT de la transaction (taux gelé)
+  const convertedPrimary = convert(amount, currency, p.currencyPrimary);
+  const convertedSecondary = convert(amount, currency, p.currencySecondary);
+  // Récupérer le taux appliqué pour l'affichage
+  const rateToPrimary = rateBetween(currency, p.currencyPrimary);
+  const data = {
+    id: editId || ('e'+Date.now()+Math.random().toString(36).slice(2,6)),
+    currency: currency,
+    amount: amount,
+    category: form.category.value,
+    date: form.date.value,
+    note: form.note.value.trim(),
+    details: form.details.value.trim(),
+    // Taux gelés au moment de la transaction
+    rateAtTime: rateToPrimary || null,
+    convertedPrimary: convertedPrimary,
+    convertedSecondary: convertedSecondary,
+    // Groupe : qui a payé et avec qui partager
+    paidBy: form.paidBy.value || null,
+    splitWith: readSplitWith(),
+    createdAt: editId ? (p.expenses.find(e=>e.id===editId)?.createdAt || Date.now()) : Date.now()
+  };
+  if(!(data.amount > 0)){ toast('Montant invalide.','warn'); form.amount.focus(); return; }
+  if(!data.date){ toast('Date requise.','warn'); return; }
+
+  if(editId){
+    const idx = p.expenses.findIndex(e=>e.id===editId);
+    if(idx>-1) p.expenses[idx] = data;
+    toast('Dépense modifiée ✓','ok');
+  }else{
+    p.expenses.push(data);
+    // Mémoriser le dernier choix pour pré-remplir la prochaine fois
+    lastChoices.currency = currency;
+    lastChoices.category = form.category.value;
+    lastChoices.save();
+    toast('Dépense ajoutée ✓','ok');
+  }
+  saveState();
+  exitEditMode();
+  // Conserver devise + catégorie, ne réinitialiser que montant/note/détails/groupe
+  form.amount.value = '';
+  form.note.value = '';
+  form.details.value = '';
+  document.getElementById('date').value = todayStr();
+  populateCurrencySelects();
+  populateCategorySelect();
+  populateGroupFields();
+  renderAll();
+  goToTab('dashboard');
+});
+
+document.getElementById('resetFormBtn').addEventListener('click',()=>{
+  exitEditMode();
+  form.reset();
+  document.getElementById('date').value = todayStr();
+  populateCurrencySelects();
+  populateCategorySelect();
+});
+
+function startEdit(id){
+  const p = getActiveProfile();
+  const e = p.expenses.find(x=>x.id===id);
+  if(!e) return;
+  goToTab('add');
+  document.getElementById('editId').value = e.id;
+  populateCurrencySelects();
+  document.getElementById('currency').value = e.currency;
+  updateRateHint();
+  form.amount.value = e.amount;
+  populateCategorySelect(e.category);
+  form.date.value = e.date;
+  form.note.value = e.note || '';
+  form.details.value = e.details || '';
+  // Restaurer les champs groupe
+  populateGroupFields(e.paidBy, e.splitWith);
+  document.getElementById('formTitle').textContent = '✏️ Modifier la dépense';
+  document.getElementById('submitBtn').textContent = 'Enregistrer';
+  document.getElementById('editBanner').classList.add('show');
+  form.amount.focus();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function exitEditMode(){
+  document.getElementById('editId').value = '';
+  document.getElementById('formTitle').textContent = '➕ Ajouter une dépense';
+  document.getElementById('submitBtn').textContent = 'Enregistrer';
+  document.getElementById('editBanner').classList.remove('show');
+}
+document.getElementById('cancelEditLink').addEventListener('click',(e)=>{
+  e.preventDefault();
+  exitEditMode();
+  form.reset();
+  document.getElementById('date').value = todayStr();
+  populateCurrencySelects();
+  populateCategorySelect();
+  populateGroupFields();
+  goToTab('dashboard');
+});
+
+/* ---------- Actions sur la liste ---------- */
+document.getElementById('txnList').addEventListener('click',(ev)=>{
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const row = btn.closest('.txn');
+  const id = row.dataset.id;
+  const act = btn.dataset.act;
+  const p = getActiveProfile();
+  if(act==='edit'){ startEdit(id); return; }
+  if(act==='dup'){
+    const e = p.expenses.find(x=>x.id===id);
+    if(!e) return;
+    // Dupliquer avec nouvel ID et date du jour
+    const copy = JSON.parse(JSON.stringify(e));
+    copy.id = 'e'+Date.now()+Math.random().toString(36).slice(2,6);
+    copy.createdAt = Date.now();
+    copy.date = todayStr();
+    p.expenses.push(copy);
+    saveState(); renderAll();
+    toast('Dépense dupliquée ✓','ok');
+    return;
+  }
+  if(act==='del'){
+    const e = p.expenses.find(x=>x.id===id);
+    if(!e) return;
+    const cat = getCatById(e.category);
+    openModal({
+      icon:'🗑️', title:'Supprimer cette dépense ?',
+      text:`« ${cat.icon} ${cat.name} — ${fmt(e.amount)} ${e.currency} » sera supprimée.`,
+      confirmLabel:'Supprimer',
+      onConfirm:()=>{
+        p.expenses = p.expenses.filter(x=>x.id!==id);
+        if(document.getElementById('editId').value===id) exitEditMode();
+        saveState(); renderAll();
+        toast('Dépense supprimée','warn');
+        closeModal();
+      }
+    });
+  }
+});
+
+/* =========================================================
+   GESTION DES PROFILS
+   ========================================================= */
+document.getElementById('addProfileBtn').addEventListener('click',()=>{
+  openProfileModal(null);
+});
+document.getElementById('profileList').addEventListener('click',(ev)=>{
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  const p = state.profiles.find(x=>x.id===id);
+  if(act==='activate'){
+    activeProfileId = id; saveState(); renderAll();
+    toast('Profil activé : '+p.name,'ok');
+  }else if(act==='edit'){
+    openProfileModal(p);
+  }else if(act==='del'){
+    if(state.profiles.length<=1){ toast('Impossible : au moins un profil requis.','warn'); return; }
+    openModal({
+      icon:'🗑️', title:'Supprimer le profil ?',
+      text:`« ${p.name} » et ses ${p.expenses.length} dépense(s) seront supprimés.`,
+      confirmLabel:'Supprimer',
+      onConfirm:()=>{
+        state.profiles = state.profiles.filter(x=>x.id!==id);
+        if(activeProfileId===id) activeProfileId = state.profiles[0].id;
+        saveState(); renderAll();
+        toast('Profil supprimé','warn');
+        closeModal();
+      }
+    });
+  }
+});
+
+function openProfileModal(existing){
+  const isEdit = !!existing;
+  const fieldsHtml = `
+    <div class="m-field">
+      <label>Nom du profil</label>
+      <input type="text" id="pf_name" placeholder="Ex : Voyage au Japon" value="${existing?escapeHtml(existing.name):''}">
+    </div>
+    <div class="m-field">
+      <label>Devise principale</label>
+      <select id="pf_cur1">${buildCurrencyOptions(existing?existing.currencyPrimary:'CAD')}</select>
+    </div>
+    <div class="m-field">
+      <label>Devise secondaire</label>
+      <select id="pf_cur2">${buildCurrencyOptions(existing?existing.currencySecondary:'CNY')}</select>
+    </div>
+  `;
+  openModal({
+    icon:isEdit?'✏️':'➕',
+    title:isEdit?'Modifier le profil':'Nouveau profil',
+    text:isEdit?'':'Donnez un nom et choisissez vos deux devises.',
+    confirmLabel:isEdit?'Enregistrer':'Créer',
+    confirmClass:'btn-primary',
+    fields: fieldsHtml,
+    onConfirm:()=>{
+      const name = document.getElementById('pf_name').value.trim();
+      const cur1 = document.getElementById('pf_cur1').value;
+      const cur2 = document.getElementById('pf_cur2').value;
+      if(!name){ shakeField('pf_name'); return false; }
+      if(existing){
+        existing.name = name; existing.currencyPrimary = cur1; existing.currencySecondary = cur2;
+      }else{
+        const np = {id:'prof-'+Date.now(), name, currencyPrimary:cur1, currencySecondary:cur2, expenses:[], members:[], createdAt:Date.now()};
+        state.profiles.push(np);
+        activeProfileId = np.id;
+      }
+      saveState(); renderAll();
+      toast(isEdit?'Profil modifié ✓':'Profil créé ✓','ok');
+      closeModal();
+      return true;
+    }
+  });
+}
+
+/* =========================================================
+   GESTION DES CATÉGORIES
+   ========================================================= */
+document.getElementById('addCatBtn').addEventListener('click',()=>openCatModal(null));
+document.getElementById('catGrid').addEventListener('click',(ev)=>{
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  const c = state.categories.find(x=>x.id===id);
+  if(act==='edit'){ openCatModal(c); }
+  else if(act==='del'){
+    if(c.id==='cat-autre'){ toast('La catégorie « Autre » ne peut pas être supprimée.','warn'); return; }
+    openModal({
+      icon:'🗑️', title:'Supprimer la catégorie ?',
+      text:`« ${c.icon} ${c.name} ». Les dépenses associées seront transférées vers « Autre ».`,
+      confirmLabel:'Supprimer',
+      onConfirm:()=>{
+        // migrer les dépenses de tous les profils
+        state.profiles.forEach(p=>p.expenses.forEach(e=>{ if(e.category===id) e.category='cat-autre'; }));
+        state.categories = state.categories.filter(x=>x.id!==id);
+        saveState(); renderAll();
+        toast('Catégorie supprimée','warn');
+        closeModal();
+      }
+    });
+  }
+});
+
+function openCatModal(existing){
+  const isEdit = !!existing;
+  const cur = existing || {name:'', icon:'🏷️', color:COLOR_PALETTE[0]};
+  const palette = COLOR_PALETTE.map((col,i)=>
+    `<label style="background:${col}"><input type="radio" name="catcol" value="${col}" ${col===cur.color?'checked':''}></label>`
+  ).join('');
+  const fieldsHtml = `
+    <div class="m-field">
+      <label>Nom de la catégorie</label>
+      <input type="text" id="cf_name" placeholder="Ex : Souvenirs" value="${escapeHtml(cur.name)}">
+    </div>
+    <div class="m-field">
+      <label>Emoji / Icône</label>
+      <input type="text" id="cf_icon" maxlength="4" value="${cur.icon}" placeholder="🏷️">
+    </div>
+    <div class="m-field">
+      <label>Couleur</label>
+      <div class="color-palette">${palette}</div>
+    </div>
+  `;
+  openModal({
+    icon:isEdit?'✏️':'➕',
+    title:isEdit?'Modifier la catégorie':'Nouvelle catégorie',
+    text:'',
+    confirmLabel:isEdit?'Enregistrer':'Créer',
+    confirmClass:'btn-primary',
+    fields: fieldsHtml,
+    onConfirm:()=>{
+      const name = document.getElementById('cf_name').value.trim();
+      const icon = document.getElementById('cf_icon').value.trim() || '🏷️';
+      const colorEl = document.querySelector('input[name="catcol"]:checked');
+      const color = colorEl ? colorEl.value : COLOR_PALETTE[0];
+      if(!name){ shakeField('cf_name'); return false; }
+      if(existing){
+        existing.name = name; existing.icon = icon; existing.color = color;
+      }else{
+        state.categories.push({id:'cat-'+Date.now(), name, icon, color, isDefault:false});
+      }
+      saveState(); renderAll();
+      toast(isEdit?'Catégorie modifiée ✓':'Catégorie créée ✓','ok');
+      closeModal();
+      return true;
+    }
+  });
+}
+
+/* =========================================================
+   TAUX DE CHANGE — refresh manuel
+   ========================================================= */
+document.getElementById('refreshRatesBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('refreshRatesBtn');
+  btn.textContent = '⏳ ...'; btn.disabled = true;
+  const ok = await refreshRates(true);
+  btn.textContent = '🔄 Mettre à jour'; btn.disabled = false;
+  if(ok){
+    toast('Taux mis à jour ✓','ok');
+    renderAll();
+  }else{
+    toast('Échec du téléchargement des taux (hors-ligne ?)','warn');
+  }
+});
+
+/* =========================================================
+   EXPORT CSV / XLSX
+   ========================================================= */
+function buildExportData(){
+  const p = getActiveProfile();
+  return p.expenses
+    .map(e=>{
+      const cat = getCatById(e.category);
+      const v1 = e.convertedPrimary != null ? e.convertedPrimary : convert(e.amount, e.currency, p.currencyPrimary);
+      const v2 = e.convertedSecondary != null ? e.convertedSecondary : convert(e.amount, e.currency, p.currencySecondary);
+      return {
+        'Date': e.date,
+        'Catégorie': cat.name,
+        'Note': e.note||'',
+        'Détails': e.details||'',
+        'Devise': e.currency,
+        'Montant': +e.amount,
+        [p.currencyPrimary]: +v1.toFixed(2),
+        [p.currencySecondary]: +v2.toFixed(2),
+        'Taux appliqué': e.rateAtTime != null ? (+e.rateAtTime.toFixed(4)) : ''
+      };
+    })
+    .sort((a,b)=> a.Date < b.Date ? 1 : -1);
+}
+
+document.getElementById('exportCsvBtn').addEventListener('click',()=>{
+  const rows = buildExportData();
+  if(rows.length===0){ toast('Aucune dépense à exporter.','warn'); return; }
+  const headers = Object.keys(rows[0]);
+  const csv = [
+    headers.join(';'),
+    ...rows.map(r => headers.map(h => {
+      let v = r[h];
+      if(typeof v==='string' && (v.includes(';')||v.includes('"'))) v = '"'+v.replace(/"/g,'""')+'"';
+      return v;
+    }).join(';'))
+  ].join('\r\n');
+  const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+  downloadBlob(blob, `panda-budget-${getActiveProfile().name}.csv`);
+  toast('CSV exporté ✓','ok');
+});
+
+document.getElementById('exportXlsxBtn').addEventListener('click',()=>{
+  if(typeof XLSX === 'undefined'){ toast('Bibliothèque Excel indisponible.','warn'); return; }
+  const rows = buildExportData();
+  if(rows.length===0){ toast('Aucune dépense à exporter.','warn'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  // largeurs de colonnes
+  ws['!cols'] = Object.keys(rows[0]).map(k=>({wch: Math.max(10, k.length+2)}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, getActiveProfile().name.substring(0,28) || 'Profil');
+  const safeName = getActiveProfile().name.replace(/[^\w\-]+/g,'_').toLowerCase();
+  XLSX.writeFile(wb, `panda-budget-${safeName}.xlsx`);
+  toast('Excel exporté ✓','ok');
+});
+
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+/* =========================================================
+   RESET GLOBAL
+   ========================================================= */
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  openModal({
+    icon:'⚠️', title:'Tout réinitialiser ?',
+    text:'Tous les profils, catégories et dépenses seront effacés définitivement.',
+    confirmLabel:'Continuer',
+    onConfirm:()=>{
+      // étape 2 : saisie RESET
+      setModalFields(`
+        <div class="m-field">
+          <label>Pour confirmer, saisissez <b>RESET</b> :</label>
+          <input type="text" id="reset_input" placeholder="RESET" autocomplete="off">
+        </div>`);
+      document.getElementById('modalText').textContent = 'Dernière étape : cette action est irréversible.';
+      document.getElementById('modalConfirm').textContent = 'Tout effacer';
+      document.getElementById('modalConfirm').dataset.stage = '2';
+      return false; // garder la modale ouverte
+    },
+    onConfirm2:()=>{
+      const val = document.getElementById('reset_input').value.trim().toUpperCase();
+      if(val!=='RESET'){ shakeField('reset_input'); return false; }
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('pandaBudget.expenses.v1');
+      state = loadState();
+      activeProfileId = state.profiles[0].id;
+      saveState();
+      renderAll();
+      closeModal();
+      toast('Application réinitialisée','warn');
+      goToTab('dashboard');
+      return true;
+    }
+  });
+});
+
+/* =========================================================
+   GROUPE — Voyageurs, soldes, remboursements
+   ========================================================= */
+const AVATAR_COLORS = ['#DE2910','#2E86AB','#6A4C93','#F18F01','#3B8C6E','#17BEBB'];
+function avatarColor(i){ return AVATAR_COLORS[i % AVATAR_COLORS.length]; }
+function initials(name){
+  return (name||'?').trim().split(/\s+/).map(w=>w[0]).join('').substring(0,2).toUpperCase();
+}
+function getMember(id){
+  const p = getActiveProfile();
+  return (p.members||[]).find(m=>m.id===id);
+}
+
+/* ---- Ajouter / éditer / supprimer voyageurs ---- */
+document.getElementById('addMemberBtn').addEventListener('click',()=>{
+  const p = getActiveProfile();
+  if((p.members||[]).length >= 6){ toast('Maximum 6 voyageurs.','warn'); return; }
+  openMemberModal(null);
+});
+
+function openMemberModal(existing){
+  const isEdit = !!existing;
+  const fieldsHtml = `
+    <div class="m-field">
+      <label>Nom du voyageur</label>
+      <input type="text" id="mf_name" placeholder="Ex : Marie" value="${existing?escapeHtml(existing.name):''}" maxlength="30">
+    </div>`;
+  openModal({
+    icon:isEdit?'✏️':'👤',
+    title:isEdit?'Modifier le voyageur':'Nouveau voyageur',
+    text:'',
+    confirmLabel:isEdit?'Enregistrer':'Ajouter',
+    confirmClass:'btn-primary',
+    fields: fieldsHtml,
+    onConfirm:()=>{
+      const name = document.getElementById('mf_name').value.trim();
+      if(!name){ shakeField('mf_name'); return false; }
+      if(existing){
+        existing.name = name;
+      }else{
+        const p = getActiveProfile();
+        p.members.push({id:'mem-'+Date.now()+Math.random().toString(36).slice(2,5), name});
+      }
+      saveState(); renderAll();
+      toast(isEdit?'Voyageur modifié ✓':'Voyageur ajouté ✓','ok');
+      closeModal();
+      return true;
+    }
+  });
+}
+
+/* Délégation de clic sur la liste des voyageurs */
+document.getElementById('memberList').addEventListener('click',(ev)=>{
+  const btn = ev.target.closest('button[data-act]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  const p = getActiveProfile();
+  const m = p.members.find(x=>x.id===id);
+  if(!m) return;
+  if(act==='edit'){ openMemberModal(m); return; }
+  if(act==='del'){
+    const count = p.expenses.filter(e=>e.paidBy===id || (e.splitWith && e.splitWith.includes(id))).length;
+    openModal({
+      icon:'🗑️', title:'Supprimer ce voyageur ?',
+      text:`« ${escapeHtml(m.name)} » sera supprimé.${count>0?` ${count} dépense(s) perdront leur association.`:''}`,
+      confirmLabel:'Supprimer',
+      onConfirm:()=>{
+        // Nettoyer les références dans les dépenses
+        p.expenses.forEach(e=>{
+          if(e.paidBy===id) e.paidBy = null;
+          if(e.splitWith){ e.splitWith = e.splitWith.filter(x=>x!==id); if(e.splitWith.length===0) e.splitWith=null; }
+        });
+        p.members = p.members.filter(x=>x.id!==id);
+        saveState(); renderAll();
+        toast('Voyageur supprimé','warn');
+        closeModal();
+      }
+    });
+  }
+});
+
+/* ---- Rendu : liste des voyageurs ---- */
+function renderMemberList(){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const box = document.getElementById('memberList');
+  const emptyCard = document.getElementById('groupEmptyCard');
+  const balCard = document.getElementById('groupBalancesCard');
+  const settleCard = document.getElementById('groupSettleCard');
+
+  document.getElementById('groupCurLabel').textContent = p.currencyPrimary;
+
+  if(members.length === 0){
+    box.innerHTML = '<p class="muted">Aucun voyageur pour l\'instant.</p>';
+    emptyCard.style.display = 'block';
+    balCard.style.display = 'none';
+    settleCard.style.display = 'none';
+    return;
+  }
+  emptyCard.style.display = 'none';
+  balCard.style.display = members.length>=2 ? 'block' : 'none';
+  settleCard.style.display = members.length>=2 ? 'block' : 'none';
+
+  box.innerHTML = members.map((m,i)=>`
+    <div class="member-item">
+      <div class="member-avatar" style="background:${avatarColor(i)}">${escapeHtml(initials(m.name))}</div>
+      <div class="member-name">${escapeHtml(m.name)}</div>
+      <div class="member-actions">
+        <button data-act="edit" data-id="${m.id}" title="Modifier">✏️</button>
+        <button data-act="del" data-id="${m.id}" title="Supprimer">🗑️</button>
+      </div>
+    </div>`).join('');
+
+  if(members.length >= 2){
+    renderMemberBalances();
+    renderSettleList();
+  }
+}
+
+/* ---- Calcul des soldes ---- */
+// Retourne {memberId: balance} où balance = (ce qu'on a payé) - (notre part des dépenses partagées)
+function computeBalances(){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const balances = {};
+  members.forEach(m=>{ balances[m.id] = 0; });
+  p.expenses.forEach(e=>{
+    // Montant dans la devise principale (taux gelé)
+    const amount = e.convertedPrimary != null ? e.convertedPrimary : convert(e.amount, e.currency, p.currencyPrimary);
+    // Celui qui a payé
+    if(e.paidBy && balances[e.paidBy] !== undefined){
+      balances[e.paidBy] += amount;
+    }
+    // Parts : tout le groupe OU sous-ensemble sélectionné
+    const sharers = (e.splitWith && e.splitWith.length>0) ? e.splitWith : members.map(m=>m.id);
+    if(sharers.length > 0){
+      const share = amount / sharers.length;
+      sharers.forEach(sid=>{
+        if(balances[sid] !== undefined) balances[sid] -= share;
+      });
+    }
+  });
+  return balances;
+}
+
+function renderMemberBalances(){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const balances = computeBalances();
+  const box = document.getElementById('memberBalances');
+  box.innerHTML = members.map((m,i)=>{
+    const b = balances[m.id] || 0;
+    const cls = b > 0.005 ? 'pos' : (b < -0.005 ? 'neg' : 'zero');
+    const sign = b > 0.005 ? '+' : '';
+    const label = b > 0.005 ? 'doit recevoir' : (b < -0.005 ? 'doit' : 'à jour');
+    return `
+      <div class="balance-row">
+        <div class="member-avatar" style="background:${avatarColor(i)}">${escapeHtml(initials(m.name))}</div>
+        <div class="bname">${escapeHtml(m.name)} <span class="muted" style="font-weight:500;">· ${label}</span></div>
+        <div class="bval ${cls}">${sign}${fmt(b)} ${p.currencyPrimary}</div>
+      </div>`;
+  }).join('');
+}
+
+/* ---- Optimisation des remboursements (algorithme glouton) ---- */
+function computeSettlements(){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const balances = computeBalances();
+  // Séparer débiteurs (doivent) et créanciers (doivent recevoir)
+  const debtors = [];   // {id, amount} amount>0 = dette à payer
+  const creditors = []; // {id, amount} amount>0 = à recevoir
+  members.forEach(m=>{
+    const b = balances[m.id] || 0;
+    if(b < -0.005) debtors.push({id:m.id, amount:-b});
+    else if(b > 0.005) creditors.push({id:m.id, amount:b});
+  });
+  // Trier : débiteurs par dette décroissante, créanciers par créance décroissante
+  debtors.sort((a,b)=>b.amount-a.amount);
+  creditors.sort((a,b)=>b.amount-a.amount);
+  // Faire matcher
+  const settlements = [];
+  let i=0, j=0;
+  while(i < debtors.length && j < creditors.length){
+    const pay = Math.min(debtors[i].amount, creditors[j].amount);
+    if(pay > 0.005){
+      settlements.push({from:debtors[i].id, to:creditors[j].id, amount:pay});
+    }
+    debtors[i].amount -= pay;
+    creditors[j].amount -= pay;
+    if(debtors[i].amount < 0.005) i++;
+    if(creditors[j].amount < 0.005) j++;
+  }
+  return settlements;
+}
+
+function renderSettleList(){
+  const p = getActiveProfile();
+  const members = p.members || [];
+  const settlements = computeSettlements();
+  const box = document.getElementById('settleList');
+  if(settlements.length === 0){
+    box.innerHTML = '<div class="settle-empty"><span class="ico">✅</span>Tout est équilibré ! Personne ne doit rien.</div>';
+    return;
+  }
+  const nameOf = id => { const m = getMember(id); return m ? m.name : '?'; };
+  const colorOf = id => {
+    const idx = members.findIndex(m=>m.id===id);
+    return idx>=0 ? avatarColor(idx) : '#999';
+  };
+  box.innerHTML = settlements.map(s=>`
+    <div class="settle-row">
+      <span class="member-avatar" style="background:${colorOf(s.from)};width:28px;height:28px;font-size:11px;">${escapeHtml(initials(nameOf(s.from)))}</span>
+      <b>${escapeHtml(nameOf(s.from))}</b>
+      <span class="arrow">→ doit →</span>
+      <b>${escapeHtml(nameOf(s.to))}</b>
+      <span class="member-avatar" style="background:${colorOf(s.to)};width:28px;height:28px;font-size:11px;">${escapeHtml(initials(nameOf(s.to)))}</span>
+      <span class="amt">${fmt(s.amount)} ${p.currencyPrimary}</span>
+    </div>`).join('');
+}
+
+/* =========================================================
+   MODALE GÉNÉRIQUE
+   ========================================================= */
+const modalOverlay = document.getElementById('modalOverlay');
+let modalState = null;
+
+function setModalFields(html){ document.getElementById('modalFields').innerHTML = html; }
+
+function openModal({icon,title,text,confirmLabel,onConfirm,confirmClass,onConfirm2,fields}){
+  document.getElementById('modalIcon').textContent = icon;
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalText').textContent = text || '';
+  if(fields !== undefined) setModalFields(fields);
+  else setModalFields('');
+  const cbtn = document.getElementById('modalConfirm');
+  cbtn.textContent = confirmLabel || 'Confirmer';
+  cbtn.className = 'btn ' + (confirmClass || 'btn-danger');
+  delete cbtn.dataset.stage;
+  modalState = { onConfirm, onConfirm2, stage:1 };
+  modalOverlay.classList.add('show');
+}
+function closeModal(){
+  modalOverlay.classList.remove('show');
+  modalState = null;
+}
+document.getElementById('modalCancel').addEventListener('click',closeModal);
+modalOverlay.addEventListener('click',(e)=>{ if(e.target===modalOverlay) closeModal(); });
+document.getElementById('modalConfirm').addEventListener('click',()=>{
+  if(!modalState) return;
+  const cbtn = document.getElementById('modalConfirm');
+  if(modalState.stage===2 && modalState.onConfirm2){
+    if(modalState.onConfirm2()===false) return; // reste ouvert si false
+    return;
+  }
+  if(modalState.onConfirm){
+    const result = modalState.onConfirm();
+    if(result===false) return;
+    return;
+  }
+});
+function shakeField(id){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.classList.add('shake');
+  setTimeout(()=>el.classList.remove('shake'),350);
+  el.focus();
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+let toastTimer=null;
+function toast(msg,type='ok'){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className='toast '+type; }, 2600);
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+(async function init(){
+  renderAll();
+  // Rafraichit les taux en arrière-plan si cache > 24h
+  const refreshed = await refreshRates(false);
+  if(refreshed){ renderAll(); }
+})();
+</script>
+</body>
+</html>
